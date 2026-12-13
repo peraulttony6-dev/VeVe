@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.util.Base64
 import android.webkit.*
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -45,8 +46,6 @@ Beach, sun in my eyes, squinting.
             javaScriptEnabled = true
             domStorageEnabled = true
             allowFileAccess = true
-            allowFileAccessFromFileURLs = true
-            allowUniversalAccessFromFileURLs = true
             allowContentAccess = true
             mediaPlaybackRequiresUserGesture = false
         }
@@ -61,7 +60,10 @@ Beach, sun in my eyes, squinting.
         }
         w.webViewClient = object : WebViewClient() {
             override fun onPageFinished(v: WebView, url: String) {
-                v.evaluateJavascript(hook(), null)
+                Thread {
+                    val js = hook()
+                    runOnUiThread { v.evaluateJavascript(js, null) }
+                }.start()
             }
         }
 
@@ -93,9 +95,16 @@ Beach, sun in my eyes, squinting.
             .responseCode == 200
     }.getOrDefault(false)
 
-    private fun hook(): String = """
+    private fun b64(n: String): String = runCatching {
+        Base64.encodeToString(assets.open("selfies/$n").readBytes(), Base64.NO_WRAP)
+    }.getOrDefault("")
+
+    private fun hook(): String {
+        val shots = (1..4).joinToString(",") { "$it:\"data:image/jpeg;base64,${b64("$it.png")}\"" }
+        return """
       (function(){
         var SYS = ${JSONObject.quote(prompt)};
+        var SF = {$shots};
         if (window.__veve) return;
         window.__veve = 1;
 
@@ -124,7 +133,7 @@ Beach, sun in my eyes, squinting.
             var num = hit[1] || (1 + Math.floor(Math.random() * 4));
             var img = document.createElement('img');
             img.setAttribute('data-sf', '1');
-            img.src = 'file:///android_asset/selfies/' + num + '.png';
+            img.src = SF[num] || '';
             img.style.cssText = 'width:60%;border-radius:12px;margin-top:6px;display:block';
             el.appendChild(img);
           }
@@ -134,6 +143,7 @@ Beach, sun in my eyes, squinting.
         setInterval(scan, 800);
       })();
     """.trimIndent()
+    }
 
     override fun onActivityResult(r: Int, c: Int, d: Intent?) {
         super.onActivityResult(r, c, d)
