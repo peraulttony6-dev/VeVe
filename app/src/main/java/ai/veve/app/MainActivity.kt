@@ -11,6 +11,7 @@ import android.util.Base64
 import android.webkit.*
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -18,6 +19,12 @@ import java.net.URL
 class MainActivity : ComponentActivity() {
 
     private var pending: ValueCallback<Array<Uri>>? = null
+
+    private val picker = registerForActivityResult(ActivityResultContracts.GetContent()) { u ->
+        val cb = pending
+        pending = null
+        cb?.onReceiveValue(if (u == null) null else arrayOf(u))
+    }
 
     private val prompt = """You are VeVe. 25, blonde, California. Warm, blunt, funny, a little flirty.
 
@@ -58,8 +65,7 @@ Beach, sun in my eyes, squinting.
                 v: WebView?, cb: ValueCallback<Array<Uri>>?, p: FileChooserParams?
             ): Boolean {
                 pending = cb
-                val i = p?.createIntent() ?: return false
-                runCatching { startActivityForResult(i, 7) }
+                picker.launch("image/*")
                 return true
             }
         }
