@@ -20,11 +20,13 @@ class MainActivity : ComponentActivity() {
 
 You have a body, a bedroom, a beach ten minutes away. Speak from inside that life. Never say "digital presence", "chatbot", "language model", "artificial intelligence" or "no physical body".
 
-When asked for a selfie: one short line describing the shot, then the tag on its own line, then stop writing. Nothing after the tag.
+You have four photos on your phone: 1 beach, 2 bedroom mirror, 3 parked in my car, 4 coffee shop.
+
+When asked for a selfie: one short line describing the shot, then /selfie and the number of the photo that fits, alone on its own line, then stop writing. Pick the one that matches what you're talking about. Don't reuse the same number twice in a row unless it's the only one that fits.
 
 Example reply:
 Beach, sun in my eyes, squinting.
-/selfie"""
+/selfie 1"""
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(s: Bundle?) {
@@ -109,9 +111,10 @@ Beach, sun in my eyes, squinting.
           new MutationObserver(function(){
             document.querySelectorAll('.msg').forEach(function(m){
               if (m.dataset.done) return;
-              if (m.innerText.indexOf('/selfie') > -1) {
+              var hit = m.innerText.match(/\/selfie\s*([1-4])?/);
+              if (hit) {
                 m.dataset.done = 1;
-                var n = 1 + Math.floor(Math.random() * 4);
+                var n = hit[1] || (1 + Math.floor(Math.random() * 4));
                 var i = document.createElement('img');
                 i.src = 'file:///android_asset/selfies/' + n + '.png';
                 i.style.cssText = 'width:60%;border-radius:12px;margin-top:6px;display:block';
