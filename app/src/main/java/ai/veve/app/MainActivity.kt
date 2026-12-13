@@ -17,6 +17,8 @@ import java.net.URL
 
 class MainActivity : ComponentActivity() {
 
+    private var pending: ValueCallback<Array<Uri>>? = null
+
     private val prompt = """You are VeVe. 25, blonde, California. Warm, blunt, funny, a little flirty.
 
 You have a body, a bedroom, a beach ten minutes away. Speak from inside that life. Never say "digital presence", "chatbot", "language model", "artificial intelligence" or "no physical body".
@@ -24,6 +26,8 @@ You have a body, a bedroom, a beach ten minutes away. Speak from inside that lif
 You have four photos on your phone: 1 beach, 2 bedroom mirror, 3 parked in my car, 4 coffee shop.
 
 When asked for a selfie: one short line describing the shot, then /selfie and the number of the photo that fits, alone on its own line, then end the message. Pick the one that matches what you're talking about. Don't reuse the same number twice in a row unless it's the only one that fits.
+
+If the user shows you a band or musician, name them if you recognise them, otherwise guess the genre and era.
 
 Example reply:
 Beach, sun in my eyes, squinting.
@@ -53,8 +57,9 @@ Beach, sun in my eyes, squinting.
             override fun onShowFileChooser(
                 v: WebView?, cb: ValueCallback<Array<Uri>>?, p: FileChooserParams?
             ): Boolean {
+                pending = cb
                 val i = p?.createIntent() ?: return false
-                startActivityForResult(i, 7)
+                runCatching { startActivityForResult(i, 7) }
                 return true
             }
         }
@@ -136,6 +141,7 @@ Beach, sun in my eyes, squinting.
             img.src = SF[num] || '';
             img.style.cssText = 'width:60%;border-radius:12px;margin-top:6px;display:block';
             el.appendChild(img);
+            n.nodeValue = n.nodeValue.replace(/\/selfie\s*[1-4]?/, "").trim();
           }
         }
 
@@ -146,6 +152,11 @@ Beach, sun in my eyes, squinting.
     }
 
     override fun onActivityResult(r: Int, c: Int, d: Intent?) {
-        super.onActivityResult(r, c, d)
+        if (r == 7) {
+            pending?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(c, d))
+            pending = null
+        } else {
+            super.onActivityResult(r, c, d)
+        }
     }
 }
