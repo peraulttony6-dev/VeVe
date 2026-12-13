@@ -18,7 +18,20 @@ class ModelService : Service() {
                 val dir = applicationInfo.nativeLibraryDir
                 val bin = File(dir, "libllamaserver.so")
                 bin.setExecutable(true)
-                log.appendText("bin=$bin exists=${bin.exists()} exec=${bin.canExecute()}\n")
+
+                val runDir = File(filesDir, "libs").apply { mkdirs() }
+                File(dir).listFiles()?.forEach { lib ->
+                    for (v in arrayOf("0", "1")) {
+                        val link = File(runDir, lib.name + "." + v)
+                        if (!link.exists()) runCatching {
+                            Runtime.getRuntime()
+                                .exec(arrayOf("/system/bin/ln", "-sf", lib.absolutePath, link.absolutePath))
+                                .waitFor()
+                        }
+                    }
+                }
+
+                log.appendText("links=${runDir.list()?.size}\n")
                 ProcessBuilder(
                     bin.absolutePath,
                     "-m", "/sdcard/Download/veve/model/m.gguf",
@@ -28,7 +41,7 @@ class ModelService : Service() {
                     "--host", "127.0.0.1", "--port", "8080",
                     "-ngl", "99", "-t", "4"
                 ).apply {
-                    environment()["LD_LIBRARY_PATH"] = dir
+                    environment()["LD_LIBRARY_PATH"] = runDir.absolutePath + ":" + dir
                     redirectErrorStream(true)
                     redirectOutput(ProcessBuilder.Redirect.appendTo(log))
                 }.start()
