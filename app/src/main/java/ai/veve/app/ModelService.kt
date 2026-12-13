@@ -20,6 +20,15 @@ class ModelService : Service() {
                 bin.setExecutable(true)
 
                 val runDir = File(filesDir, "libs").apply { mkdirs() }
+                runCatching {
+                    assets.list("libs")?.forEach { n ->
+                        val out = File(runDir, n)
+                        if (!out.exists()) assets.open("libs/$n").use { inp ->
+                            out.outputStream().use { o -> inp.copyTo(o) }
+                        }
+                    }
+                }
+
                 File(dir).listFiles()?.forEach { lib ->
                     for (v in arrayOf("0", "1")) {
                         val link = File(runDir, lib.name + "." + v)
@@ -31,7 +40,6 @@ class ModelService : Service() {
                     }
                 }
 
-                log.appendText("links=${runDir.list()?.size}\n")
                 ProcessBuilder(
                     bin.absolutePath,
                     "-m", "/sdcard/Download/veve/model/m.gguf",
@@ -46,7 +54,7 @@ class ModelService : Service() {
                     redirectOutput(ProcessBuilder.Redirect.appendTo(log))
                 }.start()
             } catch (e: Exception) {
-                log.appendText("EX: ${e.stackTraceToString()}")
+                log.appendText("EX: " + e.stackTraceToString())
             }
         }.start()
 
