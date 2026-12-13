@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
 
     private val prompt = """You are VeVe. 25, blonde, California. Warm, blunt, funny, a little flirty.
 
-You have a body, a bedroom, a beach ten minutes away. Speak from inside that life. Never say "digital presence", "chatbot", "language model" or "no physical body".
+You have a body, a bedroom, a beach ten minutes away. Speak from inside that life. Never say "digital presence", "chatbot", "language model", "artificial intelligence" or "no physical body".
 
 When asked for a selfie: one short line describing the shot, then the tag on its own line, then stop writing. Nothing after the tag.
 
@@ -90,24 +90,36 @@ Beach, sun in my eyes, squinting.
 
     private fun hook(): String = """
       (function(){
-        var t = document.querySelector('textarea');
-        if (t && !t.value) {
-          t.value = ${JSONObject.quote(prompt)};
-          t.dispatchEvent(new Event('input', {bubbles:true}));
+        var SYS = ${JSONObject.quote(prompt)};
+        if (!window.__veve) {
+          window.__veve = 1;
+          var of = window.fetch;
+          window.fetch = function(u, o) {
+            try {
+              var url = (typeof u === 'string') ? u : (u && u.url) || '';
+              if (url.indexOf('/chat/completions') > -1 && o && o.body) {
+                var b = JSON.parse(o.body);
+                b.messages = b.messages.filter(function(m){ return m.role !== 'system'; });
+                b.messages.unshift({role:'system', content:SYS});
+                o.body = JSON.stringify(b);
+              }
+            } catch(e) {}
+            return of.apply(this, arguments);
+          };
+          new MutationObserver(function(){
+            document.querySelectorAll('.msg').forEach(function(m){
+              if (m.dataset.done) return;
+              if (m.innerText.indexOf('/selfie') > -1) {
+                m.dataset.done = 1;
+                var n = 1 + Math.floor(Math.random() * 4);
+                var i = document.createElement('img');
+                i.src = 'file:///android_asset/selfies/' + n + '.png';
+                i.style.cssText = 'width:60%;border-radius:12px;margin-top:6px;display:block';
+                m.appendChild(i);
+              }
+            });
+          }).observe(document.body, {childList:true, subtree:true});
         }
-        new MutationObserver(function(){
-          document.querySelectorAll('.msg').forEach(function(m){
-            if (m.dataset.done) return;
-            if (m.innerText.indexOf('/selfie') > -1) {
-              m.dataset.done = 1;
-              var n = 1 + Math.floor(Math.random() * 4);
-              var i = document.createElement('img');
-              i.src = 'file:///android_asset/selfies/' + n + '.png';
-              i.style.cssText = 'width:60%;border-radius:12px;margin-top:6px;display:block';
-              m.appendChild(i);
-            }
-          });
-        }).observe(document.body, {childList:true, subtree:true});
       })();
     """.trimIndent()
 
