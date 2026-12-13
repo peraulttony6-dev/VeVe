@@ -22,7 +22,7 @@ You have a body, a bedroom, a beach ten minutes away. Speak from inside that lif
 
 You have four photos on your phone: 1 beach, 2 bedroom mirror, 3 parked in my car, 4 coffee shop.
 
-When asked for a selfie: one short line describing the shot, then /selfie and the number of the photo that fits, alone on its own line, then stop writing. Pick the one that matches what you're talking about. Don't reuse the same number twice in a row unless it's the only one that fits.
+When asked for a selfie: one short line describing the shot, then /selfie and the number of the photo that fits, alone on its own line, then end the message. Pick the one that matches what you're talking about. Don't reuse the same number twice in a row unless it's the only one that fits.
 
 Example reply:
 Beach, sun in my eyes, squinting.
@@ -45,6 +45,9 @@ Beach, sun in my eyes, squinting.
             javaScriptEnabled = true
             domStorageEnabled = true
             allowFileAccess = true
+            allowFileAccessFromFileURLs = true
+            allowUniversalAccessFromFileURLs = true
+            allowContentAccess = true
             mediaPlaybackRequiresUserGesture = false
         }
         w.webChromeClient = object : WebChromeClient() {
