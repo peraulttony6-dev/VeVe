@@ -93,36 +93,42 @@ Beach, sun in my eyes, squinting.
     private fun hook(): String = """
       (function(){
         var SYS = ${JSONObject.quote(prompt)};
-        if (!window.__veve) {
-          window.__veve = 1;
-          var of = window.fetch;
-          window.fetch = function(u, o) {
-            try {
-              var url = (typeof u === 'string') ? u : (u && u.url) || '';
-              if (url.indexOf('/chat/completions') > -1 && o && o.body) {
-                var b = JSON.parse(o.body);
-                b.messages = b.messages.filter(function(m){ return m.role !== 'system'; });
-                b.messages.unshift({role:'system', content:SYS});
-                o.body = JSON.stringify(b);
-              }
-            } catch(e) {}
-            return of.apply(this, arguments);
-          };
-          new MutationObserver(function(){
-            document.querySelectorAll('.msg').forEach(function(m){
-              if (m.dataset.done) return;
-              var hit = m.innerText.match(/\/selfie\s*([1-4])?/);
-              if (hit) {
-                m.dataset.done = 1;
-                var n = hit[1] || (1 + Math.floor(Math.random() * 4));
-                var i = document.createElement('img');
-                i.src = 'file:///android_asset/selfies/' + n + '.png';
-                i.style.cssText = 'width:60%;border-radius:12px;margin-top:6px;display:block';
-                m.appendChild(i);
-              }
-            });
-          }).observe(document.body, {childList:true, subtree:true});
+        if (window.__veve) return;
+        window.__veve = 1;
+
+        var of = window.fetch;
+        window.fetch = function(u, o) {
+          try {
+            var url = (typeof u === 'string') ? u : (u && u.url) || '';
+            if (url.indexOf('/chat/completions') > -1 && o && o.body) {
+              var b = JSON.parse(o.body);
+              b.messages = b.messages.filter(function(m){ return m.role !== 'system'; });
+              b.messages.unshift({role:'system', content:SYS});
+              o.body = JSON.stringify(b);
+            }
+          } catch(e) {}
+          return of.apply(this, arguments);
+        };
+
+        function scan(){
+          var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          var n;
+          while (n = w.nextNode()) {
+            var hit = n.nodeValue.match(/\/selfie\s*([1-4])?/);
+            if (!hit) continue;
+            var el = n.parentElement;
+            if (!el || el.querySelector('img[data-sf]')) continue;
+            var num = hit[1] || (1 + Math.floor(Math.random() * 4));
+            var img = document.createElement('img');
+            img.setAttribute('data-sf', '1');
+            img.src = 'file:///android_asset/selfies/' + num + '.png';
+            img.style.cssText = 'width:60%;border-radius:12px;margin-top:6px;display:block';
+            el.appendChild(img);
+          }
         }
+
+        new MutationObserver(scan).observe(document.body, {childList:true, subtree:true});
+        setInterval(scan, 800);
       })();
     """.trimIndent()
 
